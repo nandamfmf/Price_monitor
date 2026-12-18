@@ -1,0 +1,14 @@
+.env
+*.env.local
+
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+*.db
+
+node_modules/
+frontend/dist/
+
+relatorios/*.png
