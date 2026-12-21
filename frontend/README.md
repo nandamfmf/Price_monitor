@@ -1,35 +1,40 @@
-# React + TypeScript + Vite
+# Monitor de preços
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+O frontend cadastra e lista monitoramentos através da API FastAPI. O backend é
+quem grava os dados no SQLite; o navegador não acessa o arquivo do banco.
 
-Currently, two official plugins are available:
+## Executar localmente
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Em um terminal, inicie o backend:
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Em outro terminal, a partir da raiz do repositório, inicie o frontend:
+
+```bash
+npm install --prefix frontend
+npm run dev
+```
+
+Se preferir, entre em `frontend/` e rode `npm run dev`. Abra o endereço
+mostrado pelo Vite. Durante o desenvolvimento, as chamadas
+`/api` do frontend são encaminhadas para o backend em `http://127.0.0.1:8000`.
+O banco `backend/database.db` é criado automaticamente. Para escolher outro
+arquivo, defina `DATABASE_PATH` antes de iniciar o backend.
+
+Se o Vite disser que já existe outro processo na porta 5173, o servidor já está
+rodando: abra o endereço local mostrado anteriormente, em vez de iniciar uma
+segunda cópia.
+
+## Etapa atual
+
+É possível criar e listar rotas com origem, destino, data e preço máximo em
+reais. A integração com a Travelpayouts e as consultas automáticas ainda não
+estão implementadas. A documentação interativa da API fica em
+`http://127.0.0.1:8000/docs`.
