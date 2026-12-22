@@ -8,6 +8,8 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
 
 .topbar {
@@ -15,7 +17,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #e3e7df;
 }
 
 .brand {
@@ -23,7 +24,7 @@
   align-items: center;
   gap: 9px;
   color: #18372d;
-  font: 800 24px/1 'Manrope', sans-serif;
+  font: 700 64px/1 'Manrope', sans-serif;
   letter-spacing: -1.2px;
   text-decoration: none;
 }
@@ -46,8 +47,9 @@
 
 .topbar-note,
 .page-footer {
-  color: #78827b;
-  font-size: 12px;
+  margin-top: 4px;
+  color: #000000;
+  font-size: 18px;
 }
 
 .intro {
@@ -78,22 +80,23 @@
 }
 
 .dashboard {
+  margin-top: 50px;
   display: grid;
-  grid-template-columns: minmax(340px, 0.9fr) minmax(380px, 1.1fr);
-  overflow: hidden;
-  border: 1px solid #e2e7dd;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 18px 50px #2345330c;
+  width: 100%;
+  max-width: 1000px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin-inline: auto;
 }
 
 .form-panel,
 .list-panel {
+  min-width: 0;
   padding: 32px;
-}
-
-.form-panel {
-  border-right: 1px solid #e9ece6;
+  border: 1px solid #e2e7dd;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 50px #2345330c;
 }
 
 .panel-heading {
@@ -377,7 +380,7 @@ form input::placeholder {
   letter-spacing: 1px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 800px) {
   .page-shell {
     width: min(100% - 32px, 540px);
   }
@@ -401,16 +404,12 @@ form input::placeholder {
 
   .dashboard {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
 
   .form-panel,
   .list-panel {
     padding: 24px 20px;
-  }
-
-  .form-panel {
-    border-right: 0;
-    border-bottom: 1px solid #e9ece6;
   }
 
   .list-panel {

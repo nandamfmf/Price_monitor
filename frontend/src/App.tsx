@@ -11,297 +11,171 @@ type Monitor = {
   active: boolean
 }
 
-type MonitorForm = {
-  origin: string
-  destination: string
-  date_flight: string
-  price_target: string
-}
-
-function todayAsInputValue() {
-  const today = new Date()
-  const offset = today.getTimezoneOffset() * 60_000
-  return new Date(today.getTime() - offset).toISOString().slice(0, 10)
-}
-
-const initialForm: MonitorForm = {
-  origin: '',
-  destination: '',
-  date_flight: todayAsInputValue(),
-  price_target: '',
-}
-
-function formatPrice(amount: number, currency: string) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency,
-  }).format(amount)
-}
-
-function formatDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString('pt-BR')
-}
-
-async function getApiError(response: Response) {
-  const body: unknown = await response.json().catch(() => null)
-  if (
-    typeof body === 'object' &&
-    body !== null &&
-    'detail' in body &&
-    typeof body.detail === 'string'
-  ) {
-    return body.detail
-  }
-  if (
-    typeof body === 'object' &&
-    body !== null &&
-    'detail' in body &&
-    Array.isArray(body.detail)
-  ) {
-    const messages = body.detail
-      .map((item: unknown) =>
-        typeof item === 'object' &&
-        item !== null &&
-        'msg' in item &&
-        typeof item.msg === 'string'
-          ? item.msg
-          : null,
-      )
-      .filter((message): message is string => message !== null)
-    if (messages.length > 0) {
-      return messages.join(' ')
-    }
-  }
-  return 'Não foi possível concluir a solicitação.'
-}
-
 function App() {
-  const [form, setForm] = useState(initialForm)
+
+  const [origin, setOrigin] = useState<string>('')
+  const [destination, setDestination] = useState<string>('')
+  const [date_flight, setDateFlight] = useState<string>('')
+  const [price_target, setPriceTarget] = useState<string>('')
+  const [currency, setCurrency] = useState<string>('BRL')
+  const [createdMonitorId, setCreatedMonitorId] = useState<number | null>(null)
   const [monitors, setMonitors] = useState<Monitor[]>([])
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [listLoading, setListLoading] = useState<boolean>(true)
+  const [listError, setListError] = useState<string | null>(null)
+  const [loading, setLoading] = useState<boolean>(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
 
-    async function fetchMonitors() {
+    async function loadMonitors() {
       try {
         const response = await fetch('/api/monitors')
         if (!response.ok) {
-          throw new Error(await getApiError(response))
+          throw new Error(`HTTP error. Status: ${response.status}`)
         }
-        const savedMonitors = (await response.json()) as Monitor[]
+
+        const loadedMonitors: Monitor[] = await response.json()
         if (!cancelled) {
-          setMonitors(savedMonitors)
+          setMonitors(loadedMonitors)
         }
-      } catch (loadError) {
+      } catch (error) {
         if (!cancelled) {
-          setError(
-            loadError instanceof Error
-              ? loadError.message
-              : 'Não foi possível carregar os monitoramentos.',
-          )
+          setListError(`Failed to load monitors. ${error instanceof Error ? error.message : 'Please try again.'}`)
         }
       } finally {
         if (!cancelled) {
-          setLoading(false)
+          setListLoading(false)
         }
       }
     }
 
-    void fetchMonitors()
+    void loadMonitors()
     return () => {
       cancelled = true
     }
   }, [])
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setSaving(true)
-    setError('')
+  async function handleSubmit (e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    setLoading(true);
+    setError(null)
+    setCreatedMonitorId(null)
+
+    const newMonitor = {
+      origin: origin.trim().toUpperCase(),
+      destination: destination.trim().toUpperCase(),
+      date_flight,
+      price_target: Number(price_target),
+      currency,
+    }
 
     try {
-      const response = await fetch('/api/monitors', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          origin: form.origin.trim().toUpperCase(),
-          destination: form.destination.trim().toUpperCase(),
-          price_target: Number(form.price_target),
-          currency: 'BRL',
-        }),
+      const response = await fetch("/api/monitors", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(newMonitor)
       })
+
       if (!response.ok) {
-        throw new Error(await getApiError(response))
+        throw new Error(`HTTP error. Status: ${response.status}`)
       }
-      const created = (await response.json()) as Monitor
-      setMonitors((current) => [created, ...current])
-      setForm({ ...initialForm, date_flight: todayAsInputValue() })
-    } catch (saveError) {
-      setError(
-        saveError instanceof Error
-          ? saveError.message
-          : 'Não foi possível salvar o monitoramento.',
-      )
-    } finally {
-      setSaving(false)
+
+      const createdMonitor: Monitor = await response.json()
+      setCreatedMonitorId(createdMonitor.id)
+      setMonitors((currentMonitors) => [...currentMonitors, createdMonitor])
+    } catch (error) {
+      setError(`Failed to create monitor. ${error instanceof Error ? error.message : 'Please try again.'}`)
+    }
+    finally {
+      setLoading(false);
     }
   }
 
   return (
     <main className="page-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Rota — início">
-          <span className="brand-mark" aria-hidden="true">R</span>
-          <span>rota<span className="brand-period">.</span></span>
+        <a href="/" className="brand">
+          <span className="brand-mark">FM</span>
+          <span className="brand-text">Flight Monitor</span>
         </a>
-        <span className="topbar-note">Seu próximo destino, no preço certo.</span>
       </header>
 
-      <section className="intro">
-        <p className="eyebrow">MONITOR DE PASSAGENS</p>
-        <h1>Viajar fica melhor<br />quando custa menos.</h1>
-        <p className="intro-copy">
-          Cadastre uma rota e seu preço ideal. Estamos preparando o
-          acompanhamento automático das tarifas.
-        </p>
-      </section>
+      <p className="topbar-note">Type the details of the flight you want to monitor below.</p>
 
-      <section className="dashboard" aria-label="Monitor de preços">
-        <div className="form-panel">
+      <div className="dashboard">
+        <section className="form-panel">
           <div className="panel-heading">
-            <span className="step-number">01</span>
-            <div>
-              <h2>Nova busca</h2>
-              <p>Qual viagem você quer acompanhar?</p>
-            </div>
+            <h2>Create a monitor</h2>
           </div>
-
           <form onSubmit={handleSubmit}>
-            <div className="field-row">
-              <label>
-                Origem
-                <input
-                  autoComplete="off"
-                  maxLength={3}
-                  minLength={3}
-                  name="origin"
-                  onChange={(event) =>
-                    setForm({ ...form, origin: event.target.value })
-                  }
-                  placeholder="GRU"
-                  required
-                  value={form.origin}
-                />
-                <span className="field-hint">Código do aeroporto</span>
-              </label>
-              <span className="route-arrow" aria-hidden="true">→</span>
-              <label>
-                Destino
-                <input
-                  autoComplete="off"
-                  maxLength={3}
-                  minLength={3}
-                  name="destination"
-                  onChange={(event) =>
-                    setForm({ ...form, destination: event.target.value })
-                  }
-                  placeholder="REC"
-                  required
-                  value={form.destination}
-                />
-                <span className="field-hint">Código do aeroporto</span>
-              </label>
-            </div>
-
-            <label>
-              Data do voo
-              <input
-                name="date_flight"
-                onChange={(event) =>
-                  setForm({ ...form, date_flight: event.target.value })
-                }
-                required
-                type="date"
-                value={form.date_flight}
-              />
-            </label>
-
-            <label>
-              Preço máximo desejado
-              <div className="price-input">
-                <span>R$</span>
-                <input
-                  min="0.01"
-                  name="price_target"
-                  onChange={(event) =>
-                    setForm({ ...form, price_target: event.target.value })
-                  }
-                  placeholder="1.200,00"
-                  required
-                  step="0.01"
-                  type="number"
-                  value={form.price_target}
-                />
-              </div>
-            </label>
-
-            {error && <p className="error-message" role="alert">{error}</p>}
-
-            <button className="submit-button" disabled={saving} type="submit">
-              {saving ? 'Salvando...' : 'Salvar monitoramento'}
-              {!saving && <span aria-hidden="true">↗</span>}
-            </button>
-            <p className="form-footnote">Seus dados ficam salvos no banco deste app.</p>
+            {error && <p className="error-message">{error}</p>}
+            <input type="text" placeholder="Origin" maxLength={3} required onChange={(e) => setOrigin(e.target.value)} />
+            <input type="text" placeholder="Destination" maxLength={3} required onChange={(e) => setDestination(e.target.value)} />
+            <input type="date" placeholder="Date" required onChange={(e) => setDateFlight(e.target.value)} />
+            <input type="number" placeholder="Price Target" min="0.01" step="0.01" required onChange={(e) => setPriceTarget(e.target.value)} />
+            <select value={currency} className="border border-gray-300 rounded-md p-2" onChange={(e) => setCurrency(e.target.value)}>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="GBP">GBP</option>
+              <option value="BRL">BRL</option>
+              <option value="AUD">AUD</option>
+              <option value="CAD">CAD</option>
+              <option value="CHF">CHF</option>
+              <option value="CNY">CNY</option>
+              <option value="SEK">SEK</option>
+            </select>
+            {loading ? (
+              <button className="submit-button" type="button" disabled>Loading...</button>
+            ) : (
+              <button className="submit-button" type="submit">Create Monitor</button>
+            )}
           </form>
-        </div>
+          {createdMonitorId !== null && <p>Monitor created with ID {createdMonitorId}.</p>}
+        </section>
 
-        <div className="list-panel">
+        <section className="list-panel">
           <div className="list-heading">
             <div>
-              <p className="eyebrow">SUAS ROTAS</p>
-              <h2>Monitoramentos</h2>
+              <h2>Monitors List</h2>
+              <p>List of all created monitors.</p>
             </div>
-            <span className="count-badge">{monitors.length}</span>
           </div>
-
-          {loading ? (
-            <p className="empty-state">Carregando suas rotas...</p>
+          
+          {listLoading ? (
+            <div className="empty-state">Loading monitors...</div>
+          ) : listError ? (
+            <p className="error-message">{listError}</p>
           ) : monitors.length === 0 ? (
             <div className="empty-state">
-              <span className="empty-icon" aria-hidden="true">✳</span>
-              <p>Nenhuma rota por aqui ainda.</p>
-              <span>Adicione sua primeira viagem ao lado.</span>
+              <p>No monitors yet</p>
+              <span>Create a monitor to see it here.</span>
             </div>
           ) : (
             <ul className="monitor-list">
               {monitors.map((monitor) => (
-                <li className="monitor-card" key={monitor.id}>
+                <li key={monitor.id} className="monitor-card">
                   <div className="monitor-route">
                     <span>{monitor.origin}</span>
-                    <span className="route-line" aria-hidden="true">→</span>
+                    <span className="route-line">-</span>
                     <span>{monitor.destination}</span>
                   </div>
                   <div className="monitor-details">
-                    <span>{formatDate(monitor.date_flight)}</span>
-                    <span>Alvo: {formatPrice(monitor.price_target, monitor.currency)}</span>
+                    <span>{monitor.date_flight}</span>
+                    <span>{monitor.price_target.toFixed(2)} {monitor.currency}</span>
                   </div>
                   <span className="monitor-status">
-                    {monitor.active ? 'Aguardando acompanhamento' : 'Pausado'}
+                    {monitor.active ? 'Active' : 'Inactive'}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-        </div>
-      </section>
-
-      <footer className="page-footer">
-        <span>ROTA · PLANEJE COM MAIS LEVEZA</span>
-        <span>O preço certo muda tudo.</span>
-      </footer>
+        </section>
+      </div>
     </main>
   )
 }
