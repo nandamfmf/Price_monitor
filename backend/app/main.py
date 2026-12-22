@@ -1,104 +1,63 @@
 from contextlib import asynccontextmanager
 import re
 import sqlite3
-from datetime import date
-from decimal import Decimal
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, status
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from fastapi import Depends, FastAPI, status
+from pydantic import BaseModel, Field, field_validator
 
 from app.db.connection import get_db, initialize_database
 
-
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(app: FastAPI):
     initialize_database()
     yield
 
-
-app = FastAPI(title="Price Monitor API", lifespan=lifespan)
-Database = Annotated[sqlite3.Connection, Depends(get_db)]
-
+app = FastAPI(title="price_monitor", lifespan=lifespan)
 
 class MonitorCreate(BaseModel):
-    origin: str = Field(min_length=3, max_length=3)
-    destination: str = Field(min_length=3, max_length=3)
-    date_flight: date
-    price_target: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
-    currency: str = Field(default="BRL", min_length=3, max_length=3)
+    origin: str
+    destination: str
+    date_flight: str
+    price_target: float = Field(gt=0)
+    currency: str = "BRL"
 
-    @field_validator("origin", "destination", "currency")
+    @field_validator("origin", "destination")
     @classmethod
-    def normalize_code(cls, value: str) -> str:
-        value = value.strip().upper()
-        if not re.fullmatch(r"[A-Z]{3}", value):
-            raise ValueError("Use um código de três letras.")
-        return value
-
-    @field_validator("destination")
-    @classmethod
-    def destination_must_differ(
-        cls, value: str, info: ValidationInfo
-    ) -> str:
-        if info.data.get("origin") == value:
-            raise ValueError("Origem e destino devem ser diferentes.")
-        return value
+    def normalize_airport_code(cls, value: str) -> str:
+        code = value.strip().upper()
+        if not re.fullmatch(r"[A-Z]{3}", code):
+            raise ValueError("Airport codes must contain three letters")
+        return code
 
 
-class MonitorResponse(BaseModel):
+class Monitor(BaseModel):
     id: int
     origin: str
     destination: str
-    date_flight: date
-    price_target: Decimal
+    date_flight: str
+    price_target: float
     currency: str
     active: bool
     create_when: str
 
 
-@app.post(
-    "/api/monitors",
-    response_model=MonitorResponse,
-    status_code=status.HTTP_201_CREATED,
-    tags=["monitors"],
-)
-def create_monitor(monitor: MonitorCreate, db: Database) -> dict:
-    cursor = db.execute(
-        """
-        INSERT INTO monitors (
-            origin, destination, date_flight, price_target, currency, create_when
-        )
-        VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-        """,
-        (
-            monitor.origin,
-            monitor.destination,
-            monitor.date_flight.isoformat(),
-            str(monitor.price_target),
-            monitor.currency,
-        ),
+@app.post("/api/monitors", response_model=Monitor, status_code=status.HTTP_201_CREATED)
+def create_monitor(monitor: MonitorCreate, db: sqlite3.Connection = Depends(get_db)):
+    cursor = db.cursor()
+    cursor.execute(
+        "INSERT INTO monitors (origin, destination, date_flight, price_target, currency) VALUES (?, ?, ?, ?, ?)",
+        (monitor.origin, monitor.destination, monitor.date_flight, monitor.price_target, monitor.currency),
     )
+    monitor_id = cursor.lastrowid
     db.commit()
-    row = db.execute(
-        "SELECT * FROM monitors WHERE id = ?",
-        (cursor.lastrowid,),
+
+    created_monitor = db.execute(
+        "SELECT * FROM monitors WHERE id = ?", (monitor_id,)
     ).fetchone()
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Não foi possível carregar o monitoramento criado.",
-        )
-    return dict(row)
+    return dict(created_monitor)
 
 
-@app.get("/api/monitors", response_model=list[MonitorResponse], tags=["monitors"])
-def list_monitors(db: Database) -> list[dict]:
-    rows = db.execute("SELECT * FROM monitors ORDER BY id DESC").fetchall()
+@app.get("/api/monitors", response_model=list[Monitor])
+def list_monitors(db: sqlite3.Connection = Depends(get_db)):
+    rows = db.execute("SELECT * FROM monitors ORDER BY id").fetchall()
     return [dict(row) for row in rows]
-
-
-@app.get("/health", tags=["health"])
-def health_check(db: Database) -> dict[str, str]:
-    db.execute("SELECT 1")
-    return {"status": "ok"}
