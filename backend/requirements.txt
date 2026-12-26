@@ -6,3 +6,5 @@ apscheduler
 pandas
 pytest
 respx
+itsdangerous
+python-dotenv==1.2.5

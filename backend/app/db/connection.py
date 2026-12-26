@@ -34,6 +34,7 @@ def initialize_database() -> None:
 
             CREATE TABLE IF NOT EXISTS monitors (
                 id INTEGER PRIMARY KEY,
+                owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
                 origin TEXT NOT NULL CHECK (length(origin) = 3),
                 destination TEXT NOT NULL CHECK (length(destination) = 3),
                 date_flight TEXT NOT NULL,
@@ -55,6 +56,13 @@ def initialize_database() -> None:
             );
             """
         )
+        monitor_columns = {
+            row["name"] for row in connection.execute("PRAGMA table_info(monitors)")
+        }
+        if "owner_id" not in monitor_columns:
+            connection.execute(
+                "ALTER TABLE monitors ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE"
+            )
 
 
 def get_db() -> Generator[sqlite3.Connection, None, None]:
