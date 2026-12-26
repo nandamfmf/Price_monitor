@@ -1,10 +1,12 @@
 from contextlib import asynccontextmanager
+from datetime import date
 import re
 import sqlite3
 
 from fastapi import Depends, FastAPI, status
 from pydantic import BaseModel, Field, field_validator
 
+from auth.main import router as auth_router
 from app.db.connection import get_db, initialize_database
 
 @asynccontextmanager
@@ -13,11 +15,12 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="price_monitor", lifespan=lifespan)
+app.include_router(auth_router)
 
 class MonitorCreate(BaseModel):
     origin: str
     destination: str
-    date_flight: str
+    date_flight: date
     price_target: float = Field(gt=0)
     currency: str = "BRL"
 
@@ -30,11 +33,19 @@ class MonitorCreate(BaseModel):
         return code
 
 
+    @field_validator("date_flight")
+    @classmethod
+    def validate_date_flight(cls, value: date) -> date:
+        if value < date.today():
+            raise ValueError("Flight date must be today or in the future")
+        return value
+
+
 class Monitor(BaseModel):
     id: int
     origin: str
     destination: str
-    date_flight: str
+    date_flight: date
     price_target: float
     currency: str
     active: bool
