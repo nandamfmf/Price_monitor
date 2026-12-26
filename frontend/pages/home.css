@@ -1,0 +1,258 @@
+.home-page {
+  --home-ink: #18372d;
+  --home-muted: #65756c;
+  --home-line: #dfe6da;
+  --home-accent: #d3f25f;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: var(--home-ink);
+}
+
+.home-header {
+  width: min(1120px, calc(100% - 48px));
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--home-ink);
+  font: 700 18px/1 'Manrope', sans-serif;
+  text-decoration: none;
+}
+
+.home-brand-mark {
+  width: 34px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--home-accent);
+  font-size: 12px;
+}
+
+.home-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-signin,
+.home-signup {
+  padding: 11px 15px;
+  border: 1px solid var(--home-ink);
+  border-radius: 6px;
+  background: var(--home-ink);
+  color: #f8faef;
+  text-decoration: none;
+}
+
+.home-nav-cta {
+  padding: 11px 15px;
+  border: 1px solid var(--home-line);
+  border-radius: 6px;
+  color: var(--home-ink);
+  text-decoration: none;
+}
+
+.home-main {
+  width: min(1120px, calc(100% - 48px));
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  align-items: center;
+  gap: 80px;
+  margin: 0 auto;
+  padding: 76px 0;
+  animation: home-arrive 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.home-copy h1 {
+  max-width: 620px;
+  margin: 0;
+  color: var(--home-ink);
+  font: 700 56px/1.08 'Manrope', sans-serif;
+}
+
+.home-copy > p {
+  max-width: 490px;
+  margin: 22px 0 28px;
+  color: var(--home-muted);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.home-primary {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: var(--home-ink);
+  color: #f8faef;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.home-primary:hover {
+  transform: translateY(-1px);
+  background: #285543;
+}
+
+.home-example {
+  width: 100%;
+  max-width: 410px;
+  justify-self: end;
+  padding: 25px;
+  border: 1px solid var(--home-line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 18px 45px #2345330c;
+}
+
+.home-example-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--home-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-status {
+  padding: 6px 9px;
+  border-radius: 20px;
+  background: #f0f4e8;
+  color: #51683d;
+  font-size: 10px;
+}
+
+.home-route {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 31px 0 25px;
+  color: var(--home-ink);
+  font: 700 32px/1 'Manrope', sans-serif;
+}
+
+.home-route span {
+  color: #87958b;
+  font: 500 12px 'DM Sans', sans-serif;
+}
+
+.home-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid #edf0e9;
+}
+
+.home-details dt {
+  margin-bottom: 7px;
+  color: #78867c;
+  font-size: 11px;
+}
+
+.home-details dd {
+  margin: 0;
+  color: var(--home-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-example-note {
+  margin: 20px 0 0;
+  color: #7a887e;
+  font-size: 10px;
+}
+
+.home-footer {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 20px 0;
+  border-top: 1px solid var(--home-line);
+  color: #728078;
+  font-size: 11px;
+}
+
+.home-page a:focus-visible {
+  outline: 3px solid #78934f;
+  outline-offset: 3px;
+}
+
+@keyframes home-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 760px) {
+  .home-main {
+    grid-template-columns: 1fr;
+    gap: 42px;
+    padding: 58px 0;
+  }
+
+  .home-copy h1 {
+    max-width: 560px;
+    font-size: 46px;
+  }
+
+  .home-example {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 480px) {
+  .home-header,
+  .home-main,
+  .home-footer {
+    width: calc(100% - 32px);
+  }
+
+  .home-nav {
+    gap: 13px;
+    font-size: 12px;
+  }
+
+  .home-nav-cta {
+    display: none;
+  }
+
+  .home-copy h1 {
+    font-size: 38px;
+  }
+
+  .home-copy > p {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-main {
+    animation: none;
+  }
+
+  .home-primary {
+    transition: none;
+  }
+}
