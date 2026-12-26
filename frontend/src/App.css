@@ -19,6 +19,43 @@
   justify-content: space-between;
 }
 
+.signout-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.signout-button {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid #dfe6da;
+  border-radius: 6px;
+  background: #fff;
+  color: #18372d;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.signout-button:hover:not(:disabled) {
+  background: #f0f4e8;
+}
+
+.signout-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.signout-button:focus-visible {
+  outline: 3px solid #78934f;
+  outline-offset: 3px;
+}
+
+.signout-error {
+  color: #8b3028;
+  font-size: 11px;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -329,10 +366,84 @@ form input::placeholder {
 }
 
 .monitor-card {
+  display: block;
+  width: 100%;
   padding: 16px;
   border: 1px solid #e8ece5;
   border-radius: 9px;
   background: #fdfefc;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: border-color 150ms, background 150ms;
+}
+
+.monitor-card:hover {
+  border-color: #bdcba9;
+  background: #fbfdf8;
+}
+
+.monitor-card:focus-visible {
+  outline: 3px solid #78934f;
+  outline-offset: 3px;
+}
+
+.monitor-detail-topbar {
+  width: 100%;
+}
+
+.monitor-back-link {
+  color: #18372d;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.monitor-detail-panel {
+  width: 100%;
+  max-width: 720px;
+  margin-top: 32px;
+  padding: 32px;
+  border: 1px solid #e2e7dd;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 18px 45px #2345330c;
+}
+
+.monitor-detail-panel h1 {
+  margin: 0 0 24px;
+  color: #20382f;
+  font: 700 24px/1.2 'Manrope', sans-serif;
+}
+
+.monitor-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.monitor-detail-grid div {
+  padding-top: 14px;
+  border-top: 1px solid #e8ece5;
+}
+
+.monitor-detail-grid dt {
+  margin-bottom: 7px;
+  color: #77837a;
+  font-size: 11px;
+}
+
+.monitor-detail-grid dd {
+  margin: 0;
+  color: #20382f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.monitor-detail-error {
+  color: #a23d32;
+  font-size: 13px;
 }
 
 .monitor-route {
@@ -409,6 +520,10 @@ form input::placeholder {
 
   .form-panel,
   .list-panel {
+    padding: 24px 20px;
+  }
+
+  .monitor-detail-panel {
     padding: 24px 20px;
   }
 

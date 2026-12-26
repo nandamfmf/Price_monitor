@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import { useNavigate } from 'react-router-dom';
 
 type Monitor = {
   id: number
@@ -12,6 +13,7 @@ type Monitor = {
 }
 
 function App() {
+  const navigate = useNavigate()
 
   const [origin, setOrigin] = useState<string>('')
   const [destination, setDestination] = useState<string>('')
@@ -24,6 +26,8 @@ function App() {
   const [listError, setListError] = useState<string | null>(null)
   const [loading, setLoading] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -95,6 +99,29 @@ function App() {
     }
   }
 
+  function handleMonitorClick(monitorId: number) {
+    navigate(`/monitores/${monitorId}`)
+  }
+
+  async function handleSignOut() {
+    setSigningOut(true)
+    setSignOutError(null)
+
+    try {
+      const response = await fetch('/api/signout', { method: 'POST' })
+      if (!response.ok) {
+        throw new Error(`HTTP error. Status: ${response.status}`)
+      }
+      navigate('/signin', { replace: true })
+    } catch (signOutError) {
+      setSignOutError(
+        signOutError instanceof Error ? signOutError.message : 'Please try again.',
+      )
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   return (
     <main className="page-shell">
       <header className="topbar">
@@ -102,6 +129,17 @@ function App() {
           <span className="brand-mark">FM</span>
           <span className="brand-text">Flight Monitor</span>
         </a>
+        <div className="signout-actions">
+          {signOutError && <span role="alert" className="signout-error">{signOutError}</span>}
+          <button
+            type="button"
+            className="signout-button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+          >
+            {signingOut ? 'Signing out...' : 'Sign out'}
+          </button>
+        </div>
       </header>
 
       <p className="topbar-note">Type the details of the flight you want to monitor below.</p>
@@ -157,19 +195,25 @@ function App() {
           ) : (
             <ul className="monitor-list">
               {monitors.map((monitor) => (
-                <li key={monitor.id} className="monitor-card">
-                  <div className="monitor-route">
-                    <span>{monitor.origin}</span>
-                    <span className="route-line">-</span>
-                    <span>{monitor.destination}</span>
-                  </div>
-                  <div className="monitor-details">
-                    <span>{monitor.date_flight}</span>
-                    <span>{monitor.price_target.toFixed(2)} {monitor.currency}</span>
-                  </div>
-                  <span className="monitor-status">
-                    {monitor.active ? 'Active' : 'Inactive'}
-                  </span>
+                <li key={monitor.id}>
+                  <button
+                    type="button"
+                    className="monitor-card"
+                    onClick={() => handleMonitorClick(monitor.id)}
+                  >
+                    <div className="monitor-route">
+                      <span>{monitor.origin}</span>
+                      <span className="route-line">-</span>
+                      <span>{monitor.destination}</span>
+                    </div>
+                    <div className="monitor-details">
+                      <span>{monitor.date_flight}</span>
+                      <span>{monitor.price_target.toFixed(2)} {monitor.currency}</span>
+                    </div>
+                    <span className="monitor-status">
+                      {monitor.active ? 'Active' : 'Inactive'}
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>

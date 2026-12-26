@@ -4,7 +4,7 @@ import re
 import secrets
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
 
 from app.db.connection import get_db
@@ -89,6 +89,29 @@ class SigninResponse(BaseModel):
     user: UserResponse
 
 
+def require_authenticated_user(
+    request: Request, db: sqlite3.Connection = Depends(get_db)
+) -> UserResponse:
+    user_id = request.session.get("user_id")
+    if not isinstance(user_id, int):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+        )
+
+    user = db.execute(
+        "SELECT id, name, email FROM users WHERE id = ?", (user_id,)
+    ).fetchone()
+    if user is None:
+        request.session.clear()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+        )
+
+    return UserResponse(id=user["id"], name=user["name"], email=user["email"])
+
+
 @router.post("/signup", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def signup(payload: SignupRequest, db: sqlite3.Connection = Depends(get_db)) -> UserResponse:
     password_hash = _hash_password(payload.password)
@@ -110,7 +133,9 @@ def signup(payload: SignupRequest, db: sqlite3.Connection = Depends(get_db)) -> 
 
 @router.post("/signin", response_model=SigninResponse)
 def signin(
-    payload: SigninRequest, db: sqlite3.Connection = Depends(get_db)
+    payload: SigninRequest,
+    request: Request,
+    db: sqlite3.Connection = Depends(get_db),
 ) -> SigninResponse:
     user = db.execute(
         "SELECT id, name, email, password_hash FROM users WHERE email = ?",
@@ -123,7 +148,22 @@ def signin(
             detail="Invalid email or password",
         )
 
+    request.session.clear()
+    request.session["user_id"] = user["id"]
+
     return SigninResponse(
         message="Signed in successfully",
         user=UserResponse(id=user["id"], name=user["name"], email=user["email"]),
     )
+
+
+@router.post("/signout", status_code=status.HTTP_204_NO_CONTENT)
+def signout(request: Request) -> None:
+    request.session.clear()
+
+
+@router.get("/auth/me", response_model=UserResponse)
+def current_user(
+    user: UserResponse = Depends(require_authenticated_user),
+) -> UserResponse:
+    return user
